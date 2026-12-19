@@ -38,6 +38,39 @@ const MONTHS = [
   "июля", "августа", "сентября", "октября", "ноября", "декабря",
 ];
 
+// ---------- Валидация имени и телефона ----------
+
+const NAME_MAX = 50;
+const PHONE_MAX_DIGITS = 11;
+
+// Оставляем только буквы (кириллица/латиница), пробел и дефис
+const sanitizeName = (value: string) =>
+  value.replace(/[^a-zA-Zа-яА-ЯёЁ\s-]/g, "").slice(0, NAME_MAX);
+
+// Достаём только цифры телефона, нормализуем 8 → 7, максимум 11 цифр
+const getPhoneDigits = (value: string) => {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("8")) digits = "7" + digits.slice(1);
+  if (digits && !digits.startsWith("7")) digits = "7" + digits;
+  return digits.slice(0, PHONE_MAX_DIGITS);
+};
+
+// Маска: +7 (___) ___-__-__
+const formatPhone = (digits: string) => {
+  if (!digits) return "";
+  let result = "+7";
+  if (digits.length > 1) {
+    result += ` (${digits.slice(1, 4)}`;
+    if (digits.length >= 4) result += ")";
+  }
+  if (digits.length > 4) result += ` ${digits.slice(4, 7)}`;
+  if (digits.length > 7) result += `-${digits.slice(7, 9)}`;
+  if (digits.length > 9) result += `-${digits.slice(9, 11)}`;
+  return result;
+};
+
+// ---------- Утилиты даты ----------
+
 const getToday = () => {
   const now = new Date();
   return { d: now.getDate(), m: now.getMonth() + 1, y: now.getFullYear() };
@@ -57,16 +90,13 @@ const isToday = (d: number, m: number, y: number) => {
   return d === t.d && m === t.m && y === t.y;
 };
 
-// Достаём час начала слота: "12:00–13:00" → 12
 const getSlotStartHour = (slot: string) =>
   Number(slot.split("–")[0].split(":")[0]);
 
-// Прошёл ли слот (только для сегодняшнего дня)
 const isSlotPast = (slot: string, d: number, m: number, y: number) => {
   if (!isToday(d, m, y)) return false;
   const now = new Date();
-  const startHour = getSlotStartHour(slot);
-  return now.getHours() >= startHour;
+  return now.getHours() >= getSlotStartHour(slot);
 };
 
 const daysInMonth = (m: number, y: number) => new Date(y, m, 0).getDate();
@@ -111,8 +141,6 @@ export const BookingModal = ({
   const maxDay = daysInMonth(month, year);
   const days = Array.from({ length: maxDay }, (_, i) => i + 1);
 
-  // Если выбранный слот стал недоступен (например, сменили дату на сегодня,
-  // а слот уже прошёл) — сбрасываем его.
   useEffect(() => {
     if (time && isSlotPast(time, day, month, year)) {
       setTime("");
@@ -120,8 +148,19 @@ export const BookingModal = ({
   }, [day, month, year, time]);
 
   const handleConfirm = () => {
-    if (!place || !time || !name.trim() || !phone.trim()) {
+    const cleanName = name.trim();
+    const phoneDigits = getPhoneDigits(phone);
+
+    if (!place || !time || !cleanName || !phoneDigits) {
       setError("Заполните все поля, чтобы мы знали, кого, где и когда ждать.");
+      return;
+    }
+    if (cleanName.length < 2) {
+      setError("Имя должно содержать минимум 2 буквы.");
+      return;
+    }
+    if (phoneDigits.length !== PHONE_MAX_DIGITS) {
+      setError("Введите телефон полностью: +7 (___) ___-__-__.");
       return;
     }
     if (!isNotPast(day, month, year)) {
@@ -139,8 +178,8 @@ export const BookingModal = ({
       dateLabel: formatDMY(day, month, year),
       time,
       guests,
-      name,
-      phone,
+      name: cleanName,
+      phone, // отформатированный телефон, например "+7 (916) 123-45-67"
     });
   };
 
@@ -308,20 +347,36 @@ export const BookingModal = ({
 
           {/* Имя и телефон */}
           <div className="flex flex-col gap-2">
-            <input
-              type="text"
-              placeholder="Ваше имя"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="px-4 py-3 rounded-2xl border border-gray-200 focus:border-primary outline-none"
-            />
-            <input
-              type="tel"
-              placeholder="Телефон"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="px-4 py-3 rounded-2xl border border-gray-200 focus:border-primary outline-none"
-            />
+            <div>
+              <input
+                type="text"
+                placeholder="Ваше имя"
+                value={name}
+                maxLength={NAME_MAX}
+                onChange={(e) => setName(sanitizeName(e.target.value))}
+                className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-primary outline-none"
+              />
+              <p className="text-xs text-gray-400 mt-1">
+                Только буквы, до {NAME_MAX} символов
+              </p>
+            </div>
+
+            <div>
+              <input
+                type="tel"
+                inputMode="tel"
+                placeholder="+7 (___) ___-__-__"
+                value={phone}
+                onChange={(e) => {
+                  const digits = getPhoneDigits(e.target.value);
+                  setPhone(formatPhone(digits));
+                }}
+                className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-primary outline-none"
+              />
+              <p className="text-xs text-gray-400 mt-1">
+                Формат: +7 (___) ___-__-__
+              </p>
+            </div>
           </div>
 
           {error && <p className="text-red-500 text-sm">{error}</p>}
