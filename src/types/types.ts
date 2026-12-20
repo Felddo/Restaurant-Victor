@@ -19,7 +19,7 @@ export type TDISH = {
 
 export type TFooterPlaces = {
   name: string;
-  addres: string;
+  address: string;
 };
 
 export type TCartItem = TDISH & {

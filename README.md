@@ -4,4 +4,6 @@
 1. Склонировать - ```git clone https://github.com/Felddo/Restaurant-Victor.git```
 2. Перейти в папку - ```cd Restaurant-Victor```
 3. Скачать все библиотеки  - ```npm install```
-4. Запустить код - ```npm run dev```
+4. Запустить бэкенд в первом терминале - ```node backend/index.js```
+5. Открыть второй терминал
+6. Запустить фронтенд - ```npm run dev```

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { Header } from "./header/Header";
-import { FOOTER_PLACES } from "../data/data";
 import { BookingModal } from "./auxiliary/BookingModal";
+import type { TFooterPlaces } from "../types/types";
 
 type TBooking = {
   place: string;
@@ -20,6 +20,7 @@ export const CartPage = () => {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [bookingInfo, setBookingInfo] = useState<TBooking | null>(null);
+  const [places, setPlaces] = useState<TFooterPlaces[]>([]);
 
   const handleBooked = (data: TBooking) => {
     setBookingInfo(data);
@@ -27,6 +28,13 @@ export const CartPage = () => {
     setIsSuccess(true);
     clearCart();
   };
+
+  useEffect(() => {
+  fetch("/api/places")
+    .then(res => res.json())
+    .then(setPlaces)
+    .catch(console.error);
+}, []);
 
   return (
     <div className="min-h-screen bg-neutral-100">
@@ -140,7 +148,7 @@ export const CartPage = () => {
 
       {isBookingOpen && (
         <BookingModal
-          places={FOOTER_PLACES}
+          places={places}
           totalPrice={totalPrice}
           onClose={() => setIsBookingOpen(false)}
           onConfirm={handleBooked}
