@@ -1,10 +1,20 @@
 import { motion } from "motion/react";
 import { FooterContacts } from "./FooterContacts";
-import { FOOTER_PLACES } from "../../data/data";
 import { NameVictor } from "../auxiliary/NameVictor";
+import { useEffect, useState } from "react";
+import type { TFooterPlaces } from "../../types/types";
 
 
 export const Footer = () => {
+  const [places, setPlaces] = useState<TFooterPlaces[]>([]);
+
+  useEffect(() => {
+    fetch("/api/places")
+      .then(res => res.json())
+      .then(setPlaces)
+      .catch(console.error);
+  }, []);
+
   return (
     <motion.footer
       id="contacts"
@@ -30,11 +40,11 @@ export const Footer = () => {
           <address className="flex flex-col lg:col-span-2 gap-4 not-italic">
             <h3 className="text-footer text-black uppercase">Наши адреса</h3>
             <ul className="flex flex-col gap-3">
-              {FOOTER_PLACES.map((section) => (
+              {places.map((section) => (
                 <FooterContacts
                   key={section.name}
                   name={section.name}
-                  addres={section.addres}
+                  address={section.address}
                 />
               ))}
             </ul>

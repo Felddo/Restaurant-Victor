@@ -13,7 +13,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS places (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    addres TEXT NOT NULL
+    address TEXT NOT NULL
   );
 `);
 
@@ -37,7 +37,7 @@ const dishes = [
 for (const d of dishes) insertDish.run(...d);
 
 const insertPlace = db.prepare(
-  "INSERT OR IGNORE INTO places (name, addres) VALUES (?, ?)"
+  "INSERT OR IGNORE INTO places (name, address) VALUES (?, ?)"
 );
 const places = [
   ["Victor Grand", "Манежная 34"],
